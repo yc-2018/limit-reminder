@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.util.Log
+import com.google.android.accessibility.selecttospeak.SelectToSpeakService
 import moe.shizuku.server.IShizukuService
 import rikka.shizuku.Shizuku
 import java.io.FileInputStream
@@ -21,12 +22,15 @@ object AccessibilityEnabler {
     private fun viaShizuku(context: Context): Boolean {
         if (!Shizuku.pingBinder()) return false
         if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) return false
-        val component = "${context.packageName}/${LimitService::class.java.name}"
+        val component = "${context.packageName}/${SelectToSpeakService::class.java.name}"
         val current = Settings.Secure
             .getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             .orEmpty()
-        val services = current.split(':').filter { it.isNotBlank() }.toMutableList()
-        if (services.none { it.equals(component, ignoreCase = true) }) services.add(component)
+        val ownPrefix = "${context.packageName}/"
+        val services = current.split(':')
+            .filter { it.isNotBlank() && !it.startsWith(ownPrefix, ignoreCase = true) }
+            .toMutableList()
+        services.add(component)
         return runCatching {
             exec(arrayOf("settings", "put", "secure", "enabled_accessibility_services", services.joinToString(":")))
             exec(arrayOf("settings", "put", "secure", "accessibility_enabled", "1"))

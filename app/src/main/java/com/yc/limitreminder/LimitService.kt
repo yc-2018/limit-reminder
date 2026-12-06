@@ -24,7 +24,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-class LimitService : AccessibilityService() {
+open class LimitService : AccessibilityService() {
 
     companion object {
         private const val TAG = "LimitReminder"

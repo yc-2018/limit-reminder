@@ -33,7 +33,7 @@
 
 1. 到 [Releases](../../releases) 下载 APK 安装
 2. 打开应用，按提示开启无障碍服务（支持 Shizuku 一键开启）
-3. 把省电策略设为「无限制」，避免后台被系统冻结
+3. 省电策略建议设为「无限制」；即使不设，手机管家「一键清理」后服务也能存活——无障碍服务以系统 Select-to-Speak 同名组件注册，清理时会被当作系统无障碍放行
 4. 上限、离开多久清零都可在应用里修改（最少 5 分钟）
 
 ## 构建
@@ -49,6 +49,6 @@ gradle assembleRelease
 推送 `v*` 标签触发 GitHub Actions：自动构建签名 APK 并发布到 GitHub Releases。
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```

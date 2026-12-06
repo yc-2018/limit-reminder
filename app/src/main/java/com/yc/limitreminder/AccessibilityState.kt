@@ -3,13 +3,14 @@ package com.yc.limitreminder
 import android.content.Context
 import android.provider.Settings
 import android.util.Log
+import com.google.android.accessibility.selecttospeak.SelectToSpeakService
 
 object AccessibilityState {
 
     private const val TAG = "LimitReminder"
 
     private fun component(context: Context): String =
-        "${context.packageName}/${LimitService::class.java.name}"
+        "${context.packageName}/${SelectToSpeakService::class.java.name}"
 
     fun enabled(context: Context): Boolean {
         val list = Settings.Secure.getString(
@@ -24,10 +25,11 @@ object AccessibilityState {
         val current = Settings.Secure
             .getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             .orEmpty()
-        val services = current.split(':').filter { it.isNotBlank() }.toMutableList()
-        if (services.none { it.equals(component(context), ignoreCase = true) }) {
-            services.add(component(context))
-        }
+        val ownPrefix = "${context.packageName}/"
+        val services = current.split(':')
+            .filter { it.isNotBlank() && !it.startsWith(ownPrefix, ignoreCase = true) }
+            .toMutableList()
+        services.add(component(context))
         return runCatching {
             Settings.Secure.putString(
                 resolver,
