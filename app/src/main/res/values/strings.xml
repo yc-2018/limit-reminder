@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">限制提醒</string>
+    <string name="service_label">抖音刷视频限时</string>
+    <string name="service_desc">识别抖音竖屏视频流页面，统计刷视频时长并拦截换视频手势</string>
+</resources>
