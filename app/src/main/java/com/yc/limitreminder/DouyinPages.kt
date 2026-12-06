@@ -13,13 +13,16 @@ object DouyinPages {
     private const val VIDEO_PAGER_DESC = "视频"
     private const val PAUSE_VIDEO_DESC = "暂停视频"
     private const val COMMENT_DESC_PREFIX = "评论"
+    private const val SEARCH_BAR_ID = "com.ss.android.ugc.aweme:id/et_search_kw"
+    private const val SEARCH_BAR_HINT = "搜你想看的"
     private val panelTextHints = listOf("发条评论", "说点什么")
     private val panelCountRegex = Regex("^评论\\s*\\d+$")
 
     class Scan(
         val feed: Boolean,
         val commentOpen: Boolean,
-        val commentRects: List<Rect>
+        val commentRects: List<Rect>,
+        val search: Boolean
     )
 
     fun scan(root: AccessibilityNodeInfo): Scan {
@@ -27,6 +30,7 @@ object DouyinPages {
         var commentEntry = false
         var panel = false
         val rects = mutableListOf<Rect>()
+        val search = hasSearchBar(root)
 
         for (node in root.findAccessibilityNodeInfosByText(VIDEO_PAGER_DESC)) {
             val desc = node.contentDescription?.toString()?.trim() ?: continue
@@ -53,7 +57,19 @@ object DouyinPages {
                 }
             }
         }
-        return Scan(video && commentEntry, panel, rects)
+        return Scan(video && commentEntry, panel, rects, search)
+    }
+
+    // 搜索链路（结果列表、搜索视频沉浸页）里也有「暂停视频」和「评论」按钮，
+    // 但顶部的搜索框 et_search_kw 是首页信息流没有的
+    private fun hasSearchBar(root: AccessibilityNodeInfo): Boolean {
+        val byId = runCatching {
+            root.findAccessibilityNodeInfosByViewId(SEARCH_BAR_ID)
+        }.getOrDefault(emptyList())
+        if (byId.isNotEmpty()) return true
+        return root.findAccessibilityNodeInfosByText(SEARCH_BAR_HINT).any { node ->
+            node.text?.toString()?.contains(SEARCH_BAR_HINT) == true
+        }
     }
 
     fun dumpTree(root: AccessibilityNodeInfo): String {

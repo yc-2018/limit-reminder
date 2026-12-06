@@ -59,6 +59,7 @@ open class LimitService : AccessibilityService() {
     private var lastScan: DouyinPages.Scan? = null
     private var keepAliveView: View? = null
     private var pendingSwipe: OverlayMask.Gesture? = null
+    private var forwarding = false
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -193,7 +194,7 @@ open class LimitService : AccessibilityService() {
         ) {
             scan = DouyinPages.scan(root)
             comments = scan.commentOpen
-            target = comments || scan.feed
+            target = !scan.search && (comments || scan.feed)
         }
         lastScan = scan
         commentOpen = comments
@@ -279,7 +280,7 @@ open class LimitService : AccessibilityService() {
     }
 
     private fun syncMaskTouchable() {
-        setMaskTouchable(blocking(System.currentTimeMillis()) && !commentOpen && !dialog.isShowing)
+        setMaskTouchable(blocking(System.currentTimeMillis()) && !commentOpen && !dialog.isShowing && !forwarding)
     }
 
     private fun hideMask() {
@@ -317,6 +318,7 @@ open class LimitService : AccessibilityService() {
 
     private fun forward(gesture: OverlayMask.Gesture) {
         if (!maskAttached) return
+        forwarding = true
         setMaskTouchable(false)
         val duration = when (gesture.kind) {
             OverlayMask.Kind.TAP -> gesture.duration.coerceIn(30L, 300L)
@@ -328,7 +330,10 @@ open class LimitService : AccessibilityService() {
             val restore: () -> Unit = {
                 if (!restored) {
                     restored = true
-                    handler.postDelayed({ syncMaskTouchable() }, 80L)
+                    handler.postDelayed({
+                        forwarding = false
+                        syncMaskTouchable()
+                    }, 80L)
                 }
             }
             if (dialog.isShowing) {
@@ -338,15 +343,18 @@ open class LimitService : AccessibilityService() {
             val description = GestureDescription.Builder()
                 .addStroke(GestureDescription.StrokeDescription(gesture.path, 0L, duration))
                 .build()
-            dispatchGesture(description, object : GestureResultCallback() {
+            val dispatched = dispatchGesture(description, object : GestureResultCallback() {
                 override fun onCompleted(gestureDescription: GestureDescription?) {
+                    Log.i(TAG, "gesture completed")
                     restore()
                 }
 
                 override fun onCancelled(gestureDescription: GestureDescription?) {
+                    Log.i(TAG, "gesture cancelled")
                     restore()
                 }
             }, null)
+            Log.i(TAG, "dispatch gesture=${gesture.kind} duration=$duration dispatched=$dispatched touchable=$maskTouchable")
             handler.postDelayed({ restore() }, duration + 500L)
         }, 40L)
     }

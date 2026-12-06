@@ -5,6 +5,7 @@
 ## 规则
 
 - 只在抖音**竖屏全屏视频页**计时；横屏、小窗不拦截，也不计时
+- 搜索相关页面（搜索结果、搜索视频沉浸页）不拦截也不计时
 - **未到上限：完全不打扰**，正常刷，不弹窗、不答题
 - **到达上限后**：
   - 每次下滑换视频都会被拦下，弹窗可选「回桌面」或「继续刷」
@@ -49,6 +50,6 @@ gradle assembleRelease
 推送 `v*` 标签触发 GitHub Actions：自动构建签名 APK 并发布到 GitHub Releases。
 
 ```bash
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.0.2
+git push origin v1.0.2
 ```
