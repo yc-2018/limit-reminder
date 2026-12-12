@@ -4,12 +4,27 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 盾牌：代表“守护/限制” -->
     <path
-        android:pathData="M54,28a26,26 0 1,1 -0.01,0z"
+        android:fillColor="#2DD4BF"
+        android:pathData="M54,25.5 L78,35 L78,54 C78,68.5 67.5,78 54,82.5 C40.5,78 30,68.5 30,54 L30,35 Z" />
+    <!-- 盾牌内的时钟：代表“限时” -->
+    <path
+        android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="4"
-        android:fillColor="#00000000" />
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M54,41.8 a9.9,9.9 0 1,1 -0.01,0 z" />
     <path
-        android:pathData="M47,40 L67,54 L47,68 Z"
-        android:fillColor="#FFC107" />
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M54,51.6 L54,45.4" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M54,51.6 L58.7,54.6" />
 </vector>

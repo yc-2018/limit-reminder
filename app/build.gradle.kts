@@ -21,8 +21,8 @@ android {
         applicationId = "com.yc.limitreminder"
         minSdk = 26
         targetSdk = 33
-        versionCode = 7
-        versionName = "1.0.7"
+        versionCode = 8
+        versionName = "1.0.8"
     }
 
     signingConfigs {
