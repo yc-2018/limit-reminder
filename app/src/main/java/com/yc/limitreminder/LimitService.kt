@@ -201,7 +201,7 @@ open class LimitService : AccessibilityService() {
         ) {
             scan = DouyinPages.scan(root)
             comments = scan.commentOpen
-            target = !scan.search && (comments || scan.feed)
+            target = !scan.search && !scan.profile && (comments || scan.feed)
         }
         lastScan = scan
         commentOpen = comments

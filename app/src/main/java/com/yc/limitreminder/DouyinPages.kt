@@ -15,6 +15,9 @@ object DouyinPages {
     private const val COMMENT_DESC_PREFIX = "评论"
     private const val SEARCH_BAR_ID = "com.ss.android.ugc.aweme:id/et_search_kw"
     private const val SEARCH_BAR_HINT = "搜你想看的"
+    // 个人主页（作者主页）顶部统计栏的精确标签；信息流页面没有这两个词（真机 dump 验证）
+    private const val PROFILE_HIT_LIKE = "获赞"
+    private const val PROFILE_FANS = "粉丝"
     private val panelTextHints = listOf("发条评论", "说点什么")
     private val panelCountRegex = Regex("^评论\\s*\\d+$")
 
@@ -22,7 +25,8 @@ object DouyinPages {
         val feed: Boolean,
         val commentOpen: Boolean,
         val commentRects: List<Rect>,
-        val search: Boolean
+        val search: Boolean,
+        val profile: Boolean
     )
 
     fun scan(root: AccessibilityNodeInfo): Scan {
@@ -31,6 +35,7 @@ object DouyinPages {
         var panel = false
         val rects = mutableListOf<Rect>()
         val search = hasSearchBar(root)
+        val profile = hasExactText(root, PROFILE_HIT_LIKE) || hasExactText(root, PROFILE_FANS)
 
         for (node in root.findAccessibilityNodeInfosByText(VIDEO_PAGER_DESC)) {
             val desc = node.contentDescription?.toString()?.trim() ?: continue
@@ -57,8 +62,13 @@ object DouyinPages {
                 }
             }
         }
-        return Scan(video && commentEntry, panel, rects, search)
+        return Scan(video && commentEntry, panel, rects, search, profile)
     }
+
+    private fun hasExactText(root: AccessibilityNodeInfo, value: String): Boolean =
+        root.findAccessibilityNodeInfosByText(value).any {
+            it.text?.toString()?.trim() == value
+        }
 
     // 搜索链路（结果列表、搜索视频沉浸页）里也有「暂停视频」和「评论」按钮，
     // 但顶部的搜索框 et_search_kw 是首页信息流没有的
