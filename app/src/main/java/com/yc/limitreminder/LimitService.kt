@@ -13,7 +13,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
-import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -57,7 +56,6 @@ open class LimitService : AccessibilityService() {
     private var dumpTick = 0
     private var tickCount = 0
     private var lastScan: DouyinPages.Scan? = null
-    private var keepAliveView: View? = null
     private var pendingSwipe: OverlayMask.Gesture? = null
     private var forwarding = false
 
@@ -81,8 +79,6 @@ open class LimitService : AccessibilityService() {
         mask.shouldPassThrough = { x, y -> isPointInComment(x, y) }
         lastTickElapsed = SystemClock.elapsedRealtime()
         handler.post(ticker)
-        KeepAliveService.start(this)
-        showKeepAlive()
         refreshPageState()
         Log.i(TAG, "service connected, enabled=${store.enabled}")
     }
@@ -104,10 +100,8 @@ open class LimitService : AccessibilityService() {
     override fun onDestroy() {
         handler.removeCallbacks(ticker)
         hideMask()
-        hideKeepAlive()
         badge.hide()
         dialog.dismiss()
-        KeepAliveService.stop(this)
         instance = null
         Log.i(TAG, "service destroyed")
         super.onDestroy()
@@ -117,27 +111,6 @@ open class LimitService : AccessibilityService() {
         if (SystemClock.elapsedRealtime() - lastTickElapsed <= TICK_MS * 5) return
         handler.removeCallbacks(ticker)
         handler.post(ticker)
-    }
-
-    private fun showKeepAlive() {
-        if (keepAliveView != null) return
-        val view = View(this)
-        val params = WindowManager.LayoutParams(
-            1,
-            1,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            MASK_FLAGS or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-            PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.TOP or Gravity.START }
-        runCatching { wm.addView(view, params) }
-            .onSuccess { keepAliveView = view }
-            .onFailure { Log.e(TAG, "keep alive window failed", it) }
-    }
-
-    private fun hideKeepAlive() {
-        val view = keepAliveView ?: return
-        keepAliveView = null
-        runCatching { wm.removeView(view) }
     }
 
     private fun tick() {

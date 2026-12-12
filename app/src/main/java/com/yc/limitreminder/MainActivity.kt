@@ -1,6 +1,5 @@
 package com.yc.limitreminder
 
-import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -115,20 +114,13 @@ class MainActivity : Activity() {
         root.addView(toggle)
         root.addView(dump)
         root.addView(TextView(this).apply {
-            text = "清空后台后失效时，重新打开本应用会自动恢复无障碍；省电策略请设为「无限制」"
+            text = "被清理后重新打开本应用即可恢复；如需长期保活，可在手机管家-设置-优化加速-锁定任务中锁定本应用"
             textSize = 12f
             setTextColor(Color.parseColor("#888888"))
         })
         setContentView(root)
 
         Shizuku.addRequestPermissionResultListener(permissionListener)
-        KeepAliveService.start(this)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1002)
-        }
-
         applyExtras(intent)
     }
 
@@ -182,13 +174,8 @@ class MainActivity : Activity() {
     private fun refresh() {
         val a11yOn = AccessibilityState.enabled(this)
         val running = LimitService.instance != null
-        val notifyOn = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        val keepAlive = KeepAliveService.running
         status.text = buildString {
             append(if (running) "无障碍服务：已开启" else "无障碍服务：未开启")
-            append("\n通知权限：").append(if (notifyOn) "已授权" else "未授权")
-            append("\n后台保活：").append(if (keepAlive) "运行中" else "未运行")
             append("\nShizuku：").append(shizukuState())
             append("\n拦截：").append(if (store.enabled) "已启用" else "已暂停")
             append("\n上限：").append(store.limitMinutes).append(" 分钟")
@@ -197,8 +184,6 @@ class MainActivity : Activity() {
         }
         val problems = buildList {
             if (!a11yOn) add("无障碍服务未开启：抖音里不会有读数和拦截")
-            if (!notifyOn) add("通知权限未授权：后台容易被系统冻结")
-            if (!keepAlive) add("后台保活未运行：清空后台后会失效")
         }
         warning.text = problems.joinToString("\n")
         warning.visibility = if (problems.isEmpty()) View.GONE else View.VISIBLE
