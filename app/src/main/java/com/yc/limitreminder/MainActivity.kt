@@ -151,6 +151,7 @@ class MainActivity : Activity() {
     private fun enableAsync() {
         Thread {
             val ok = AccessibilityEnabler.enable(this)
+            if (ok) AccessibilityEnabler.startWatchdog()
             runOnUiThread {
                 toast(if (ok) "已自动开启无障碍" else "自动开启失败，请手动开启")
                 refresh()

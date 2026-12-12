@@ -2,6 +2,9 @@ package com.yc.limitreminder
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PixelFormat
@@ -32,6 +35,8 @@ open class LimitService : AccessibilityService() {
         private const val MASK_WIDTH_RATIO = 0.7f
         private const val MASK_BOTTOM_INSET_DP = 80f
         private const val FULLSCREEN_RATIO = 0.92f
+        private const val FG_CHANNEL_ID = "limit_fg"
+        private const val FG_NOTIFICATION_ID = 2001
         private const val MASK_FLAGS = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
@@ -78,9 +83,37 @@ open class LimitService : AccessibilityService() {
         mask.onGesture = { handleGesture(it) }
         mask.shouldPassThrough = { x, y -> isPointInComment(x, y) }
         lastTickElapsed = SystemClock.elapsedRealtime()
+        startForegroundGuard()
         handler.post(ticker)
         refreshPageState()
         Log.i(TAG, "service connected, enabled=${store.enabled}")
+        Thread { AccessibilityEnabler.startWatchdog() }.start()
+    }
+
+    // 把无障碍服务本身做成前台服务（同李跳跳），让 MIUI 一键清理跳过本应用进程
+    private fun startForegroundGuard() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                FG_CHANNEL_ID,
+                "计时守护",
+                NotificationManager.IMPORTANCE_MIN
+            ).apply {
+                setShowBadge(false)
+                lockscreenVisibility = Notification.VISIBILITY_SECRET
+                setSound(null, null)
+                enableVibration(false)
+            }
+            nm.createNotificationChannel(channel)
+        }
+        val notification = Notification.Builder(this, FG_CHANNEL_ID)
+            .setContentTitle("限制提醒")
+            .setContentText("抖音计时与拦截运行中")
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setOngoing(true)
+            .setShowWhen(false)
+            .build()
+        startForeground(FG_NOTIFICATION_ID, notification)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -102,6 +135,7 @@ open class LimitService : AccessibilityService() {
         hideMask()
         badge.hide()
         dialog.dismiss()
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         instance = null
         Log.i(TAG, "service destroyed")
         super.onDestroy()
